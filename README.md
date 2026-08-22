@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Crew College
 
-## Getting Started
+POC em **Next.js** para demonstrar uma plataforma de trilhas de aprendizado personalizadas por agentes **CrewAI**. Interface inspirada no design da CrewAI, pensada para usuários não técnicos.
 
-First, run the development server:
+## O que faz
+
+1. Usuário informa **o que quer aprender** e **o que já sabe** (opcional).
+2. Frontend dispara a crew via API (`/kickoff`) e acompanha o status até concluir.
+3. Resultado é exibido em cards amigáveis: módulos, recursos, desafios, perfil, pontos e conquistas.
+4. Ao clicar em **Abrir recurso**, o progresso e a pontuação são atualizados.
+
+## Stack
+
+- Next.js 16 · React 19 · TypeScript · Tailwind CSS 4
+
+## Rodar localmente
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Acesse `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Variáveis de ambiente
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Copie `.env.example` para `.env.local` e preencha os valores. As duas variáveis são **obrigatórias**: sem elas, as rotas `/api/crew` respondem `503`.
 
-## Learn More
+| Variável | Uso | Como obter |
+| --- | --- | --- |
+| `CREWAI_API_URL` | URL base do backend que executa a crew (sem barra no final). O Next.js chama `{URL}/inputs`, `{URL}/kickoff` e `{URL}/status/{id}`. | No [CrewAI AMP](https://app.crewai.com) (ou no endpoint do seu deploy), abra a crew publicada e copie a **API URL** / base do webhook. Ex.: `https://sua-crew.crewai.com`. |
+| `CREWAI_API_KEY` | Bearer token enviado só pelo servidor (`Authorization: Bearer …`). Não aparece no frontend. | No mesmo painel, gere ou copie o **user bearer token** (ou a API key da crew) com permissão para kickoff e consulta de status. |
 
-To learn more about Next.js, take a look at the following resources:
+Exemplo de `.env.local`:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```env
+CREWAI_API_URL=https://sua-crew.crewai.com
+CREWAI_API_KEY=seu-user-bearer-token
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Payload enviado à crew:
 
-## Deploy on Vercel
+```json
+{
+  "tipo_entrada": "texto_livre",
+  "valor_entrada": "Quero aprender sobre CrewAI",
+  "conhecimento_previo": "Estou começando do zero"
+}
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+O token fica apenas no servidor (rotas `/api/crew` e `/api/crew/status/[id]`).
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy (Vercel)
+
+Importe o repositório e configure `CREWAI_API_URL` e `CREWAI_API_KEY` em **Environment Variables**.
+
+## Estrutura
+
+```
+src/app/
+├── page.tsx              # UI principal e fluxo do usuário
+├── api/crew/route.ts     # Proxy → POST /kickoff
+└── api/crew/status/[id]/ # Proxy → GET /status/{id}
+```
