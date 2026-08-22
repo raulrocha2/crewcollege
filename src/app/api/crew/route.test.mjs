@@ -187,6 +187,55 @@ test("POST /api/crew returns 400 when the request body is not JSON", async () =>
   });
 });
 
+test("GET /api/crew/status/:id returns 400 when the execution id is empty", async () => {
+  configureCrewApi();
+  const request = new NextRequest("http://localhost/api/crew/status/");
+
+  const response = await getCrewStatus(request, {
+    params: Promise.resolve({ id: "  " }),
+  });
+
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), {
+    error: "Identificador da execução inválido.",
+  });
+});
+
+test("GET /api/crew/status/:id returns 404 when the execution is missing", async () => {
+  configureCrewApi();
+  globalThis.fetch = async () =>
+    Response.json({ message: "Kickoff not found" }, { status: 404 });
+  const request = new NextRequest("http://localhost/api/crew/status/missing");
+
+  const response = await getCrewStatus(request, {
+    params: Promise.resolve({ id: "missing" }),
+  });
+
+  assert.equal(response.status, 404);
+  assert.deepEqual(await response.json(), {
+    error: "Kickoff not found",
+  });
+});
+
+test("GET /api/crew/status/:id returns 502 when CrewAI reports an error", async () => {
+  configureCrewApi();
+  globalThis.fetch = async () =>
+    new Response("internal error", {
+      status: 500,
+      headers: { "Content-Type": "text/plain" },
+    });
+  const request = new NextRequest("http://localhost/api/crew/status/run-123");
+
+  const response = await getCrewStatus(request, {
+    params: Promise.resolve({ id: "run-123" }),
+  });
+
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), {
+    error: "Não foi possível consultar a execução da CrewAI.",
+  });
+});
+
 test("POST /api/crew returns 502 when kickoff JSON cannot be parsed", async () => {
   configureCrewApi();
   globalThis.fetch = async () =>

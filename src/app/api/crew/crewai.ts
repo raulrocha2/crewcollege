@@ -13,8 +13,31 @@ export function missingConfigResponse() {
   );
 }
 
-export function upstreamErrorResponse(message: string) {
-  return NextResponse.json({ error: message }, { status: 502 });
+export function upstreamErrorResponse(message: string, status = 502) {
+  return NextResponse.json({ error: message }, { status });
+}
+
+const CREW_AI_TIMEOUT_MS = 15_000;
+
+export async function fetchCrewAi(url: string, init: RequestInit = {}) {
+  return fetch(url, {
+    ...init,
+    cache: "no-store",
+    signal: init.signal ?? AbortSignal.timeout(CREW_AI_TIMEOUT_MS),
+  });
+}
+
+export function messageFromUpstream(result: unknown, fallback: string) {
+  if (result && typeof result === "object" && !Array.isArray(result)) {
+    const record = result as Record<string, unknown>;
+    for (const key of ["error", "message"] as const) {
+      const value = record[key];
+      if (typeof value === "string" && value.trim()) {
+        return value;
+      }
+    }
+  }
+  return fallback;
 }
 
 export async function parseJsonBody(request: Request) {
