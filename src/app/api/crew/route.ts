@@ -1,19 +1,18 @@
 import { NextRequest, NextResponse } from "next/server.js";
 
-function getConfig() {
-  const baseUrl = process.env.CREWAI_API_URL?.replace(/\/$/, "");
-  const token = process.env.CREWAI_API_KEY;
-  return { baseUrl, token };
-}
+import {
+  getCrewAiConfig,
+  missingConfigResponse,
+  parseJsonBody,
+  parseUpstreamResponse,
+  upstreamErrorResponse,
+} from "./crewai.ts";
 
 export async function GET() {
-  const { baseUrl, token } = getConfig();
+  const { baseUrl, token } = getCrewAiConfig();
 
   if (!baseUrl || !token) {
-    return NextResponse.json(
-      { error: "Integração CrewAI não configurada." },
-      { status: 503 },
-    );
+    return missingConfigResponse();
   }
 
   try {
@@ -21,25 +20,28 @@ export async function GET() {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
     });
-    const result = await response.json();
+    const result = await parseUpstreamResponse(response);
     return NextResponse.json(result, { status: response.status });
   } catch {
-    return NextResponse.json(
-      { error: "Não foi possível consultar os inputs da CrewAI." },
-      { status: 502 },
+    return upstreamErrorResponse(
+      "Não foi possível consultar os inputs da CrewAI.",
     );
   }
 }
 
 export async function POST(request: NextRequest) {
-  const body = await request.json();
-  const { baseUrl, token } = getConfig();
+  const parsed = await parseJsonBody(request);
+  if (!parsed.ok) {
+    return NextResponse.json(
+      { error: "Corpo da requisição inválido." },
+      { status: 400 },
+    );
+  }
+
+  const { baseUrl, token } = getCrewAiConfig();
 
   if (!baseUrl || !token) {
-    return NextResponse.json(
-      { error: "Integração CrewAI não configurada." },
-      { status: 503 },
-    );
+    return missingConfigResponse();
   }
 
   try {
@@ -49,20 +51,14 @@ export async function POST(request: NextRequest) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${token}`,
       },
-      body: JSON.stringify({ inputs: body }),
+      body: JSON.stringify({ inputs: parsed.body }),
       cache: "no-store",
     });
-
-    const contentType = response.headers.get("content-type") ?? "";
-    const result = contentType.includes("application/json")
-      ? await response.json()
-      : { result: await response.text() };
-
+    const result = await parseUpstreamResponse(response);
     return NextResponse.json(result, { status: response.status });
   } catch {
-    return NextResponse.json(
-      { error: "Não foi possível conectar à API da CrewAI." },
-      { status: 502 },
+    return upstreamErrorResponse(
+      "Não foi possível conectar à API da CrewAI.",
     );
   }
 }

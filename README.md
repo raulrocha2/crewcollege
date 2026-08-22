@@ -25,6 +25,15 @@ Acesse `http://localhost:3000`.
 
 ## Variáveis de ambiente
 
+Copie `.env.example` para `.env.local` e preencha os valores. As duas variáveis são **obrigatórias**: sem elas, as rotas `/api/crew` respondem `503`.
+
+| Variável | Uso | Como obter |
+| --- | --- | --- |
+| `CREWAI_API_URL` | URL base do backend que executa a crew (sem barra no final). O Next.js chama `{URL}/inputs`, `{URL}/kickoff` e `{URL}/status/{id}`. | No [CrewAI AMP](https://app.crewai.com) (ou no endpoint do seu deploy), abra a crew publicada e copie a **API URL** / base do webhook. Ex.: `https://sua-crew.crewai.com`. |
+| `CREWAI_API_KEY` | Bearer token enviado só pelo servidor (`Authorization: Bearer …`). Não aparece no frontend. | No mesmo painel, gere ou copie o **user bearer token** (ou a API key da crew) com permissão para kickoff e consulta de status. |
+
+Exemplo de `.env.local`:
+
 ```env
 CREWAI_API_URL=https://sua-crew.crewai.com
 CREWAI_API_KEY=seu-user-bearer-token

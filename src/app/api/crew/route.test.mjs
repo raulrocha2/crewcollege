@@ -138,3 +138,72 @@ test("route handlers return 502 when CrewAI cannot be reached", async () => {
   assert.equal(inputsResponse.status, 502);
   assert.equal(statusResponse.status, 502);
 });
+
+test("GET /api/crew returns 502 when the upstream body is invalid JSON", async () => {
+  configureCrewApi();
+  globalThis.fetch = async () =>
+    new Response("{not-json", {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+
+  const response = await getCrewInputs();
+
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), {
+    error: "Não foi possível consultar os inputs da CrewAI.",
+  });
+});
+
+test("GET /api/crew wraps a non-JSON upstream body", async () => {
+  configureCrewApi();
+  globalThis.fetch = async () =>
+    new Response("<html>unavailable</html>", {
+      status: 503,
+      headers: { "Content-Type": "text/html" },
+    });
+
+  const response = await getCrewInputs();
+
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    result: "<html>unavailable</html>",
+  });
+});
+
+test("POST /api/crew returns 400 when the request body is not JSON", async () => {
+  configureCrewApi();
+  const request = new NextRequest("http://localhost/api/crew", {
+    method: "POST",
+    body: "not-json",
+    headers: { "Content-Type": "text/plain" },
+  });
+
+  const response = await kickoffCrew(request);
+
+  assert.equal(response.status, 400);
+  assert.deepEqual(await response.json(), {
+    error: "Corpo da requisição inválido.",
+  });
+});
+
+test("POST /api/crew returns 502 when kickoff JSON cannot be parsed", async () => {
+  configureCrewApi();
+  globalThis.fetch = async () =>
+    new Response("ok{", {
+      status: 202,
+      headers: { "Content-Type": "application/json" },
+    });
+  const request = new NextRequest("http://localhost/api/crew", {
+    method: "POST",
+    body: JSON.stringify({ topic: "CrewAI" }),
+    headers: { "Content-Type": "application/json" },
+  });
+
+  const response = await kickoffCrew(request);
+
+  assert.equal(response.status, 502);
+  assert.deepEqual(await response.json(), {
+    error: "Não foi possível conectar à API da CrewAI.",
+  });
+});

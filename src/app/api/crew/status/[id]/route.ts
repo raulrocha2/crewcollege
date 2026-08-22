@@ -1,18 +1,21 @@
 import { NextRequest, NextResponse } from "next/server.js";
 
+import {
+  getCrewAiConfig,
+  missingConfigResponse,
+  parseUpstreamResponse,
+  upstreamErrorResponse,
+} from "../../crewai.ts";
+
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const baseUrl = process.env.CREWAI_API_URL?.replace(/\/$/, "");
-  const token = process.env.CREWAI_API_KEY;
+  const { baseUrl, token } = getCrewAiConfig();
   const { id } = await params;
 
   if (!baseUrl || !token) {
-    return NextResponse.json(
-      { error: "Integração CrewAI não configurada." },
-      { status: 503 },
-    );
+    return missingConfigResponse();
   }
 
   try {
@@ -23,12 +26,11 @@ export async function GET(
         cache: "no-store",
       },
     );
-    const result = await response.json();
+    const result = await parseUpstreamResponse(response);
     return NextResponse.json(result, { status: response.status });
   } catch {
-    return NextResponse.json(
-      { error: "Não foi possível consultar a execução da CrewAI." },
-      { status: 502 },
+    return upstreamErrorResponse(
+      "Não foi possível consultar a execução da CrewAI.",
     );
   }
 }
