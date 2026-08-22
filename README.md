@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Crew College
 
-## Getting Started
+POC em **Next.js** para demonstrar uma plataforma de trilhas de aprendizado personalizadas por agentes **CrewAI**. Interface inspirada no design da CrewAI, pensada para usuários não técnicos.
 
-First, run the development server:
+## O que faz
+
+1. Usuário informa **o que quer aprender** e **o que já sabe** (opcional).
+2. Frontend dispara a crew via API (`/kickoff`) e acompanha o status até concluir.
+3. Resultado é exibido em cards amigáveis: módulos, recursos, desafios, perfil, pontos e conquistas.
+4. Ao clicar em **Abrir recurso**, o progresso e a pontuação são atualizados.
+
+## Stack
+
+- Next.js 16 · React 19 · TypeScript · Tailwind CSS 4
+
+## Rodar localmente
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Acesse `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Variáveis de ambiente
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```env
+CREWAI_API_URL=https://sua-crew.crewai.com
+CREWAI_API_KEY=seu-user-bearer-token
+```
 
-## Learn More
+Payload enviado à crew:
 
-To learn more about Next.js, take a look at the following resources:
+```json
+{
+  "tipo_entrada": "texto_livre",
+  "valor_entrada": "Quero aprender sobre CrewAI",
+  "conhecimento_previo": "Estou começando do zero"
+}
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+O token fica apenas no servidor (rotas `/api/crew` e `/api/crew/status/[id]`).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploy (Vercel)
 
-## Deploy on Vercel
+Importe o repositório e configure `CREWAI_API_URL` e `CREWAI_API_KEY` em **Environment Variables**.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Estrutura
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/app/
+├── page.tsx              # UI principal e fluxo do usuário
+├── api/crew/route.ts     # Proxy → POST /kickoff
+└── api/crew/status/[id]/ # Proxy → GET /status/{id}
+```
